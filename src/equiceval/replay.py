@@ -77,12 +77,14 @@ def _projection(reference, candidate, proof, budget=None):
     diagnostic = proof["diagnostic"]
     recorded = diagnostic.get("mapping_synthesis", {}).get("raw_aggregate_relations") or {}
     if recorded:
+        if proof.get("decision_scope") == "provided_mapping":
+            raise ValueError("provided mapping forbids aggregate collapse")
         candidate, aggregates = collapse_exchangeable_candidate_sums(reference, candidate)
         if digest(aggregates) != digest(recorded):
             raise ValueError("aggregate relations do not match input columns")
     provenance = (diagnostic.get("mapping_certificate") or {}).get("proposal_provenance")
     if provenance:
-        image_proofs = proof.setdefault("image_certificates", [])
+        image_proofs = proof.setdefault("image_certificates", []) if budget is not None else (proof.get("image_certificates") or [])
         def implied(equations):
             for coefficients, constant in equations:
                 for sign in (1, -1):
@@ -173,7 +175,10 @@ def replay_decision(pair, proof):
             return False, "invalid_or_unsupported_input"
         emptiness = diagnostic.get("infeasibility_proof")
         if emptiness:
-            empty, nonempty = (reference, candidate) if emptiness["infeasible_side"] == "reference" else (candidate, reference)
+            side = emptiness.get("infeasible_side")
+            if side not in {"reference", "candidate"}:
+                return False, "invalid_infeasible_side"
+            empty, nonempty = (reference, candidate) if side == "reference" else (candidate, reference)
             ok = (proof["verdict"] == "disproved"
                   and check_infeasibility_certificate(empty, emptiness["farkas"])
                   and point_is_feasible(nonempty, _point(emptiness["feasible_point"]), tolerance=0, snap=False))
@@ -240,17 +245,23 @@ def replay_decision(pair, proof):
                 reference, mapped_candidate, projection, diagnostic.get("candidate_image_proof")):
             return False, "candidate_image_coverage_not_certified"
         if proof["verdict"] == "disproved":
+            if not has_provided_mapping:
+                return False, "provided_mapping_missing"
             if proof.get("decision_scope") not in {"provided_mapping", "declared_mapping_grammar"}:
                 return False, "unjustified_negative_scope"
             # A selected inferred mapping is not a complete grammar proof.
             if proof.get("decision_scope") == "declared_mapping_grammar":
                 return False, "selected_mapping_is_not_exhaustive"
             obj_ev = diagnostic.get("objective_alignment_evidence")
-            if obj_ev is not None:
+            if pair.contract == OBJECTIVE_AFFINE and obj_ev is not None:
                 if obj_ev.get("status") in {"certified", "disproved"} and not check_objective_evidence(reference, projected, obj_ev):
                     return False, "invalid_objective_evidence"
             region_refuted = any(_contradicts(reference, projected, diagnostic.get(k) or {}) for k in ("right_evidence", "left_evidence"))
-            obj_refuted = bool(obj_ev and obj_ev.get("status") == "disproved" and check_objective_evidence(reference, projected, obj_ev))
+            obj_refuted = bool(
+                pair.contract == OBJECTIVE_AFFINE
+                and obj_ev and obj_ev.get("status") == "disproved"
+                and check_objective_evidence(reference, projected, obj_ev)
+            )
             return (region_refuted or obj_refuted), "fixed_map_counterexample"
         if proof["verdict"] != "certified":
             return False, "not_an_exact_decision"
@@ -258,8 +269,11 @@ def replay_decision(pair, proof):
               and _contains(reference, projected, diagnostic.get("left_evidence") or {}))
         if pair.contract == OBJECTIVE_AFFINE:
             objective_evidence = diagnostic.get("objective_alignment_evidence")
-            ok = ok and (check_objective_evidence(reference, projected, objective_evidence)
-                         if objective_evidence else detect_positive_affine_alignment(reference, projected).is_resolved)
+            ok = ok and (
+                objective_evidence.get("status") == "certified"
+                and check_objective_evidence(reference, projected, objective_evidence)
+                if objective_evidence else detect_positive_affine_alignment(reference, projected).is_resolved
+            )
         return bool(ok), "rational_two_way_certificates"
     except (AttributeError, ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError) as exc:
         return False, f"malformed_or_unproved:{type(exc).__name__}:{exc}"

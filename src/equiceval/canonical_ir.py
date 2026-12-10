@@ -826,7 +826,7 @@ def build_projection_certificate(
         # represented by the primary decisions.  It must not reserve those
         # reference coordinates itself; a non-overlap relation still has to
         # cover them independently.
-        if name not in overlap_candidates or allow_verified_dense_affine:
+        if name not in overlap_candidates:
             used.update(targets)
         methods.append(method)
         if unit_applied:
@@ -842,6 +842,23 @@ def build_projection_certificate(
             not expr.is_affine_over(set(subs)) for expr in verified_ref_eliminations.values()
         ):
             return failed("Verified forward map does not cover the omitted reference variables")
+        for ref_name, expr in verified_ref_eliminations.items():
+            ref_kind = kind(ref_ir.variables[ref_name])
+            rcoeffs = {src: _rational(val) for src, val in expr.coeffs.items() if _rational(val) != 0}
+            rconst = _rational(expr.constant)
+            if ref_kind == "binary":
+                if len(rcoeffs) != 1:
+                    return failed("Binary reference elimination is not supported")
+                src, scale = next(iter(rcoeffs.items()))
+                if kind(cand_ir.variables[src]) != "binary" or (scale, rconst) not in {(1, 0), (-1, 1)}:
+                    return failed("Binary reference elimination is not supported")
+            elif ref_kind == "integer" and (
+                rconst.denominator != 1 or any(
+                    kind(cand_ir.variables[src]) not in {"binary", "integer"} or scale.denominator != 1
+                    for src, scale in rcoeffs.items()
+                )
+            ):
+                return failed("Integer reference elimination is not supported")
         ref_eliminations = dict(verified_ref_eliminations)
         used |= ref_only
     elif ref_only:

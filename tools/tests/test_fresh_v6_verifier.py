@@ -658,3 +658,97 @@ def test_integrated_replay_rejects_top_level_region_only_and_malformed_none():
     assert not exact.replay(r_min, c_max, None)
     assert not exact_v5.replay(r_min, c_max, None)
     assert not verification.replay_proof(r_min, c_max, None)
+    from tools.reformmatch_next import verifier as next_verifier
+    assert not next_verifier.replay(r_min, c_max, "not_a_dict")
+    assert not next_verifier.replay(r_min, c_max, 123)
+
+
+def test_v5_replay_decision_discovery_scope_collision_and_feasible_set_contract():
+    from src.benchmark.verified_evaluation import ir_from_dict
+    from src.equiceval.mapping_synthesis import collapse_exchangeable_candidate_sums
+    from src.equiceval.replay import FEASIBLE_SET, digest as eq_digest, replay_decision
+    from src.experiment.adapters.common import Pair
+    from src.experiment.fresh import method
+
+    # 1. Forged decision_scope="provided_mapping" must be rejected in discovery mode (empty provided_substitutions)
+    ref1 = {
+        "problem_name": "id_r",
+        "variables": {"x": {"name": "x", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 1.0}},
+        "constraints": [], "objective_sense": "minimize", "objective_coeffs": {"x": 1.0}, "objective_constant": 0.0,
+    }
+    cand1 = {
+        "problem_name": "id_c",
+        "variables": {"y": {"name": "y", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 1.0}},
+        "constraints": [], "objective_sense": "minimize", "objective_coeffs": {"y": 1.0}, "objective_constant": 0.0,
+    }
+    neg_p0 = method.p0(ref1, cand1, {"direction": "candidate_from_reference",
+                                     "expressions": {"y": {"coeffs": {"x": "-1"}, "constant": "0"}}}, 10)
+    assert neg_p0["verdict"] == "disproved"
+    disc_pair = Pair("provided", None, ref1, cand1, None, "feasible_set_and_objective_affine", {})
+    assert not replay_decision(disc_pair, neg_p0["legacy_proof"])[0]
+
+    # 2. Variable-name collision in collapse_exchangeable_candidate_sums must not overwrite existing variable
+    ref2 = {
+        "problem_name": "r_col",
+        "variables": {
+            "x1": {"name": "x1", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 2.0},
+            "x2": {"name": "x2", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 2.0},
+        },
+        "constraints": [{"name": "eq", "coeffs": {"x1": 1.0, "x2": -1.0}, "sense": "==", "constant": 0.0}],
+        "objective_sense": "minimize", "objective_coeffs": {"x1": 1.0}, "objective_constant": 0.0,
+    }
+    cand2 = {
+        "problem_name": "c_col",
+        "variables": {
+            "a": {"name": "a", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 1.0},
+            "b": {"name": "b", "var_type": "continuous", "lower_bound": 0.0, "upper_bound": 1.0},
+            "__sum__a__b": {"name": " __sum__a__b".strip(), "var_type": "continuous", "lower_bound": 1.0, "upper_bound": 1.0},
+        },
+        "constraints": [{"name": "infeas", "coeffs": {"a": 1.0, "b": 1.0, "__sum__a__b": 100.0}, "sense": "<=", "constant": -2.0}],
+        "objective_sense": "minimize", "objective_coeffs": {"a": 1.0, "b": 1.0, "__sum__a__b": 999.0}, "objective_constant": 0.0,
+    }
+    collapsed, aggs = collapse_exchangeable_candidate_sums(ir_from_dict(ref2), ir_from_dict(cand2))
+    assert aggs == {}
+    assert set(collapsed.variables) == {"a", "b", "__sum__a__b"}
+
+    # 3. Objective counterexample must not disprove FEASIBLE_SET contract
+    cand_max = deepcopy(cand1)
+    cand_max["objective_sense"] = "maximize"
+    id_map = {"y": {"coeffs": {"x": "1"}, "constant": "0"}}
+    obj_p0 = method.p0(ref1, cand_max, {"direction": "candidate_from_reference", "expressions": id_map}, 10)
+    assert obj_p0["verdict"] == "disproved"
+    lp_fs = deepcopy(obj_p0["legacy_proof"])
+    lp_fs["contract"] = FEASIBLE_SET
+    lp_fs.pop("proof_sha256", None)
+    lp_fs["proof_sha256"] = eq_digest(lp_fs)
+    fs_pair = Pair("provided", None, ref1, cand_max, None, FEASIBLE_SET, id_map)
+    assert not replay_decision(fs_pair, lp_fs)[0]
+
+    # 4. Invalid infeasible_side must be rejected
+    lp_bad_side = deepcopy(obj_p0["legacy_proof"])
+    lp_bad_side["diagnostic"]["infeasibility_proof"] = {"infeasible_side": "bogus", "farkas": {}, "feasible_point": {}}
+    lp_bad_side.pop("proof_sha256", None)
+    lp_bad_side["proof_sha256"] = eq_digest(lp_bad_side)
+    oa_pair = Pair("provided", None, ref1, cand_max, None, "feasible_set_and_objective_affine", id_map)
+    assert not replay_decision(oa_pair, lp_bad_side)[0]
+
+    # 5. Certified verdict with disproved objective_alignment_evidence must fail replay_decision, verification, and integrated.replay
+    from src.experiment.fresh import verification
+    from tools.reformmatch_next import integrated
+    lp_forged_cert = deepcopy(obj_p0["legacy_proof"])
+    assert lp_forged_cert["diagnostic"]["objective_alignment_evidence"]["status"] == "disproved"
+    lp_forged_cert["verdict"] = "certified"
+    lp_forged_cert.pop("proof_sha256", None)
+    lp_forged_cert["proof_sha256"] = eq_digest(lp_forged_cert)
+    assert not replay_decision(oa_pair, lp_forged_cert)[0]
+    forged_p0 = {
+        "version": "fresh-p0-wrapper-v1", "kind": "p0",
+        "mapping": {"direction": "candidate_from_reference", "expressions": id_map},
+        "verdict": "certified",
+        "profile": {"feasible_projected": "true", "objective_affine": "true",
+                    "optimal_value": "unknown", "optimizer_set": "unknown"},
+        "legacy_proof": lp_forged_cert,
+        "legacy_pair": {"provided_substitutions": id_map},
+    }
+    assert not verification.replay_proof(ref1, cand_max, forged_p0)
+    assert not integrated.replay(ref1, cand_max, forged_p0)

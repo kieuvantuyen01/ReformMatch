@@ -157,8 +157,8 @@ def p0_profile(legacy_proof):
     diagnostic = old.get("diagnostic") or {}
     objective = diagnostic.get("objective_alignment_evidence") or {}
     return {"feasible_projected": "true" if old.get("verdict") == "certified" else "unknown",
-            "objective_affine": "true" if old.get("verdict") == "certified" else
-                "false" if objective.get("status") == "disproved" else "unknown",
+            "objective_affine": "false" if objective.get("status") == "disproved" else
+                "true" if old.get("verdict") == "certified" else "unknown",
             "optimal_value": "unknown", "optimizer_set": "unknown"}
 
 

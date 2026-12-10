@@ -100,6 +100,8 @@ def collapse_exchangeable_candidate_sums(
         ):
             return candidate, {}
         name = "__sum__" + "__".join(group)
+        if name in candidate.variables or name in new_variables:
+            return candidate, {}
         new_variables[name] = CanonicalVariable(
             name, "continuous" if kind == "continuous" else "integer",
             sum((Fraction(str(v.lower_bound)) for v in variables), Fraction(0)),

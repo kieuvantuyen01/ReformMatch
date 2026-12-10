@@ -86,7 +86,7 @@ def integer_violation(source, target):
 
 
 def replay(reference, candidate, proof):
-    if not proof:
+    if not isinstance(proof, dict) or not proof:
         return False
     if proof.get("version") != VERSION:
         return previous.replay(reference, candidate, proof)
