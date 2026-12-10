@@ -1,0 +1,132 @@
+{
+  "schema_version": "equiceval-baseline-lock-v1",
+  "checked_utc": "2026-10-21T00:00:00Z",
+  "fairness_contract": {
+    "same_records": true,
+    "same_timeout": true,
+    "same_solver_when_method_allows": true,
+    "shared_metric_implementation": "src/equiceval/metrics.py:decision_metrics",
+    "raw_outputs_required": true
+  },
+  "baselines": [
+    {
+      "id": "exact_token_match",
+      "display_name": "Exact/token match",
+      "kind": "internal",
+      "implementation": "src/benchmark/baselines/token_match.py",
+      "adapter_status": "ready",
+      "official_implementation": true
+    },
+    {
+      "id": "canonical_match",
+      "display_name": "Canonical match",
+      "kind": "internal",
+      "implementation": "src/benchmark/baselines/canonical_match.py",
+      "adapter_status": "ready",
+      "official_implementation": true
+    },
+    {
+      "id": "refai_ahmed",
+      "display_name": "Refai--Ahmed (RA)",
+      "kind": "internal_reimplementation",
+      "implementation": "src/benchmark/reference_form_baseline.py",
+      "adapter_status": "ready",
+      "official_implementation": false,
+      "reporting_rule": "Call this a reimplementation and lock its threshold on validation data."
+    },
+    {
+      "id": "naive_containment",
+      "display_name": "Naive containment",
+      "kind": "internal",
+      "implementation": "src/benchmark/baselines/containment.py",
+      "adapter_status": "ready",
+      "official_implementation": true
+    },
+    {
+      "id": "wl_proxy",
+      "display_name": "WL structural proxy",
+      "kind": "internal_proxy",
+      "implementation": "src/benchmark/baselines/equivamap.py",
+      "adapter_status": "ready",
+      "official_implementation": false,
+      "reporting_rule": "Never label this implementation EquivaMap or ORGEval."
+    },
+    {
+      "id": "equivamap_official",
+      "display_name": "EquivaMap",
+      "kind": "external_official",
+      "paper": "https://arxiv.org/abs/2502.14760",
+      "repository": "https://github.com/HumainLab/EquivaMap.git",
+      "commit": "69d9c90edacb862824141b903b832fd2a1353d9e",
+      "license": "MIT",
+      "modes": [
+        "provided_mapping",
+        "inferred_mapping"
+      ],
+      "adapter_status": "planned_not_validated",
+      "reporting_rule": "Exclude from the head-to-head result table until both adapters reproduce a frozen raw-output fixture."
+    },
+    {
+      "id": "orgeval_official",
+      "display_name": "ORGEval",
+      "kind": "paper_only",
+      "paper": "https://arxiv.org/abs/2510.27610",
+      "repository": null,
+      "commit": null,
+      "license": null,
+      "adapter_status": "official_code_not_identified",
+      "reporting_rule": "Discuss scope only; do not put the internal WL proxy in an ORGEval row."
+    },
+    {
+      "id": "sover_official",
+      "display_name": "SOVER",
+      "kind": "external_official",
+      "paper": "https://arxiv.org/abs/2609.00728",
+      "repository": "https://github.com/baranwa2/SOVER.git",
+      "commit": "df7e53f58f97b551ded1cb816169bb47f84186da",
+      "license": "CC-BY-NC-4.0",
+      "datasets": [
+        "compatible EquiCEval subset",
+        "NLEquiv-150"
+      ],
+      "adapter_status": "planned_not_validated",
+      "reporting_rule": "Report the compatible subset and NLEquiv-150 separately."
+    },
+    {
+      "id": "flare_official",
+      "display_name": "FLARE",
+      "kind": "external_official",
+      "paper": "https://arxiv.org/abs/2608.25220",
+      "repository": "https://github.com/henryrobbins/flare.git",
+      "commit": "dfc1bc40e27c165db9488eb6373f369a8434981f",
+      "license": "MIT",
+      "datasets": [
+        "FormulationBench"
+      ],
+      "adapter_status": "external_validation_only",
+      "reporting_rule": "Report separately because FLARE receives parameter mappings and uses Lean."
+    },
+    {
+      "id": "modelequivbench",
+      "display_name": "ModelEquivBench",
+      "kind": "paper_only",
+      "paper": "https://arxiv.org/abs/2607.29431",
+      "repository": null,
+      "commit": null,
+      "license": null,
+      "adapter_status": "official_code_not_identified",
+      "reporting_rule": "Compare scope only and never copy published numbers into a direct-comparison table."
+    }
+  ],
+  "primary_llm_comparison": {
+    "model_id": "openai.gpt-oss-120b-1:0",
+    "provider": "bedrock",
+    "region": "us-east-1",
+    "equivamap_k": 3,
+    "separate_native_and_shared_verifier": true,
+    "upstream_model_changed": true,
+    "observed_sover_old_model": "OptMATH-Qwen2.5-7B-GGUF:Q4_K_M",
+    "old_model_metadata_source": "user-reported 2026-11-04; historical artifact unchanged",
+    "external_kit_import_commit": "28f2c9e73d45fd3dea0e5170ca22ae081374cc25"
+  }
+}

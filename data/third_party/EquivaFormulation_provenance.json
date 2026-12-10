@@ -1,0 +1,73 @@
+{
+  "dataset": "EquivaFormulation",
+  "introduced_by": {
+    "paper": "EquivaMap: Leveraging LLMs for Automatic Equivalence Checking of Optimization Formulations",
+    "arxiv": "2502.14760",
+    "venue": "ICML 2025 (PMLR v267)",
+    "authors": [
+      "Haotian Zhai",
+      "Connor Lawless",
+      "Ellen Vitercik",
+      "Liu Leqi"
+    ]
+  },
+  "provenance": {
+    "huggingface_repo": "humainlab/EquivaFormulation",
+    "huggingface_revision": "e0566ed8e60942dc83e1420557e0afc593983672",
+    "source_code_repo": "https://github.com/HumainLab/EquivaMap",
+    "source_code_commit_observed": "main",
+    "based_on": "NLP4LP (udell-lab/NLP4LP), itself from OptiMUS (ICML 2024)"
+  },
+  "license": {
+    "dataset": "CC-BY-NC-SA-4.0",
+    "dataset_note": "Non-commercial; share-alike. Do not use in a commercial product; derivatives inherit the license.",
+    "source_code": "MIT",
+    "source_code_license_file": "data/third_party/EquivaMap_CODE_LICENSE.txt"
+  },
+  "files": {
+    "test.jsonl": {
+      "sha256": "aabdca24836dc9689b147f86c5e0ad02fc30badf9a915ce87dd4e46a4a4bb101",
+      "rows": 2674
+    },
+    "EquivaFormulation.zip": {
+      "sha256": "3e6b841e4a1b5c09d9142f93a6fc0fc112157d46ce28645e1f45024b439e39cb"
+    },
+    "extracted_root": "external/EquivaFormulation/sample-data-easy",
+    "instances": 243,
+    "model_lp_files": 2334
+  },
+  "variation_labels": {
+    "equivalent": [
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i"
+    ],
+    "non_equivalent": [
+      "j",
+      "k",
+      "l"
+    ],
+    "reference_used_by_equiceval": "O (original problem). Its model.lp is materialised from <id>/optimus-code.py by experiments/gen_equivaformulation_root_lp.py; _c is a rename-only candidate and validation proxy.",
+    "transformation_names": {
+      "c": "rename_parameters_and_variables",
+      "d": "binary_substitution",
+      "e": "add_valid_inequalities",
+      "f": "substitute_objective_function_with_constraint",
+      "g": "add_slack_variables",
+      "h": "linear_substitution",
+      "i": "rescale_objective",
+      "j": "random_order_unrelated_instance",
+      "k": "feasibility_problem",
+      "l": "loose_active_constraints_at_optimum"
+    }
+  },
+  "notes": [
+    "Labels are fixed by the published transformation table, independent of EquiCEval.",
+    "Data is public_base: do not claim the LLMs under test are uncontaminated.",
+    "Model files are standard .lp; parsed through HiGHS. Indexed names h[0] are sanitized to h_0 because the LP reader rejects brackets."
+  ]
+}

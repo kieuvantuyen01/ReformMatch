@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://equiceval.org/schemas/llm-mapping-proposal-v2.json",
+  "title": "EquiCEval exact LLM mapping proposals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "proposals"],
+  "properties": {
+    "schema_version": {
+      "const": "equiceval-llm-mapping-proposal-v2"
+    },
+    "proposals": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "relation_types",
+          "reference_from_candidate",
+          "project_out"
+        ],
+        "properties": {
+          "rank": {"type": "integer", "minimum": 1, "maximum": 8},
+          "relation_types": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "rename",
+                "scale",
+                "complement",
+                "aggregate",
+                "split",
+                "slack",
+                "epigraph",
+                "objective_transform"
+              ]
+            }
+          },
+          "reference_from_candidate": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["coeffs", "constant"],
+              "properties": {
+                "coeffs": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^-?(0|[1-9][0-9]*)(/[1-9][0-9]*|\\.[0-9]+)?$"
+                  }
+                },
+                "constant": {
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]*)(/[1-9][0-9]*|\\.[0-9]+)?$"
+                }
+              }
+            }
+          },
+          "project_out": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    }
+  }
+}

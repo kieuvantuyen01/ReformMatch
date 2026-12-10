@@ -1,0 +1,154 @@
+{
+  "version": "equiceval-fresh-study-v3",
+  "status": "development",
+  "seed": 20261114,
+  "design": {
+    "families": 6,
+    "development_bases": 24,
+    "test_bases": 48,
+    "controlled_test_pairs": 528,
+    "boundary_pairs": 48,
+    "natural_bases": 24,
+    "natural_outputs": 48,
+    "output_format": "optimization_ir_json",
+    "generation_seed": 20261114
+  },
+  "resources": {
+    "cpu_seconds": 30,
+    "sensitivity_seconds": [
+      5,
+      30,
+      120
+    ],
+    "sensitivity_pairs": 48,
+    "llm_comparison_seconds": 120,
+    "threads": 1,
+    "memory_mb": 4096,
+    "max_hypotheses": 50000,
+    "max_atoms": 100000,
+    "max_counterexamples": 256,
+    "audit_seconds": 65
+  },
+  "projection_limits": {
+    "continuous_aux": 4,
+    "derived_rows": 20000,
+    "integer_box_points": 4096
+  },
+  "g1": {
+    "coefficients": [
+      "-2",
+      "-1",
+      "-1/2",
+      "1/2",
+      "1",
+      "2"
+    ],
+    "support": 3,
+    "retains_g0": true,
+    "allows_overlap": true
+  },
+  "prescreen": {
+    "enabled": true,
+    "max_seconds": 1,
+    "budget_fraction": 0.1
+  },
+  "llm": {
+    "provider": "bedrock",
+    "model": "openai.gpt-oss-120b-1:0",
+    "region": "us-east-1",
+    "max_tokens": 4096,
+    "technical_retries": 2,
+    "repair_retries": 0,
+    "equivamap_k": 3,
+    "prompt_path": "prompts/equiceval_mapping_proposer_v2.txt",
+    "schema_path": "schemas/llm_mapping_proposal_v2.schema.json",
+    "max_proposals": 8
+  },
+  "hybrid": {
+    "core_seconds": 30,
+    "llm_max_seconds": 60,
+    "verification_reserved_seconds": 30,
+    "optional_methods": [
+      "hybrid_qwen",
+      "hybrid_cascade"
+    ],
+    "qwen_revision": "b968826d9c46dd6066d109eabc6255188de91218"
+  },
+  "registered_methods": [
+    "g0_p0",
+    "g1_p0",
+    "g0_p1",
+    "g1_p1_fixed_no_feedback",
+    "g1_p1_graph_no_feedback",
+    "g1_p1_fixed_feedback",
+    "g1_p1_graph_feedback",
+    "llm_gpt_oss",
+    "hybrid_gpt_oss"
+  ],
+  "budget_usd": {
+    "total": 100,
+    "pilot": 10,
+    "main": 70,
+    "reserve": 20
+  },
+  "primary": {
+    "task": "discovery",
+    "cohort": "controlled_positive",
+    "unit": "ancestor_id",
+    "full": "g1_p1_graph_feedback",
+    "control": "g1_p1_fixed_no_feedback",
+    "bootstrap_repeats": 10000,
+    "confidence": 0.95,
+    "minimum_effect": 0.05
+  },
+  "classification": {
+    "task": "supplied",
+    "positive_class": "faulty",
+    "abstentions_in_class_denominators": true
+  },
+  "baselines": {
+    "internal": [
+      "exact_match",
+      "canonical_match",
+      "naive_containment",
+      "refai_ahmed_reimplementation"
+    ],
+    "external": [
+      "equivamap",
+      "sover"
+    ],
+    "lock": "configs/baselines.lock.json",
+    "ra_threshold_objective": "base_macro_f1_then_lower_fpr_then_lower_threshold"
+  },
+  "release_gates": [
+    "construction_oracles_pass",
+    "source_and_data_frozen",
+    "registered_method_fixtures_validated",
+    "natural_references_reviewed",
+    "pricing_and_prompts_locked",
+    "two_independent_annotations_and_adjudication",
+    "all_exact_evidence_replayed",
+    "independent_oracle_no_contradiction",
+    "complete_paired_journals",
+    "budget_ledger_reconciled"
+  ],
+  "scope": {
+    "core_primary": true,
+    "hybrid_secondary": true,
+    "mixed_integer_projection": "unsupported",
+    "code_execution_accuracy": "not_applicable",
+    "historical_results": "regression_only"
+  },
+  "search": {
+    "schedule": "staged",
+    "legacy_prefix_hypotheses": 256,
+    "frontier_limit": 50000
+  },
+  "evaluation": {
+    "max_development_rounds": 3,
+    "confirmation_attempts": 1,
+    "baseline_controlled_positive_pairs": 264,
+    "vm_budget_usd": 50,
+    "prior_test_role": "diagnostic_only"
+  }
+}

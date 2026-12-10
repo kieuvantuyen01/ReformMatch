@@ -1,0 +1,93 @@
+{
+  "schema_version": "equiceval-track-c-assignment-v1",
+  "profile_id": "track-c-10family-six-prompt-four-model-v1",
+  "status": "full_generation_ready_input_audit_in_parallel",
+  "dataset": {
+    "path": "data/equiceval_track_c_10family_v1.json",
+    "sha256": "c9d61cbd792016a471fd984732b297021cd7113f4f444574dd7870d38439a956",
+    "pilot_pool": "pilot",
+    "pilot_problem_count": 10,
+    "test_pool": "test",
+    "test_problem_count": 40,
+    "family_count": 10,
+    "test_problems_per_family": 4
+  },
+  "human_audit": {
+    "path": "configs/track_c_human_audit_v1.json",
+    "required_status": "approved",
+    "required_independent_reviewers": 2
+  },
+  "design": {
+    "track": "track_c_natural_llm_output",
+    "prompts": ["P1", "P2", "P3", "P4", "P5", "P6"],
+    "temperature": 0.1,
+    "top_p": 0.95,
+    "generation_seeds": [42, 314159],
+    "max_output_tokens": 8192,
+    "qwen3_thinking": false,
+    "pilot_students": ["cuong", "thanh"],
+    "expected_pilot_runs_per_selected_model": 120,
+    "expected_test_runs_per_model": 480,
+    "expected_full_test_runs": 1920,
+    "independent_unit": "base_instance_id",
+    "evaluation_contract": "feasible_set_and_objective_affine"
+  },
+  "runtime": {
+    "provider": "vllm-openai-compatible",
+    "vllm_version": "0.10.2",
+    "instance_type": "g5.xlarge",
+    "system_memory_gib": 16,
+    "gpu": "NVIDIA A10G",
+    "accelerator_memory_gib": 22,
+    "max_model_len": 16384,
+    "max_num_seqs": 1,
+    "dtype": "bfloat16",
+    "tensor_parallel_size": 1
+  },
+  "assignments": {
+    "cuong": {
+      "student_name": "Nguyễn Mạnh Cường",
+      "model_label": "Qwen2.5-7B-Instruct",
+      "model": "vllm:Qwen/Qwen2.5-7B-Instruct",
+      "huggingface_revision": "a09a35458c702b33eeacc393d103063234e8bc28"
+    },
+    "hoang": {
+      "student_name": "Nguyễn Trọng Hoàng",
+      "model_label": "OptMATH-Qwen2.5-7B",
+      "model": "vllm:Aurora-Gem/OptMATH-Qwen2.5-7B",
+      "huggingface_revision": "617fe77f2e930ccb518c081ea4faace9677bb6ab"
+    },
+    "thanh": {
+      "student_name": "Nguyễn Xuân Thành",
+      "model_label": "Qwen3-8B",
+      "model": "vllm:Qwen/Qwen3-8B",
+      "huggingface_revision": "b968826d9c46dd6066d109eabc6255188de91218"
+    },
+    "son": {
+      "student_name": "Nguyễn Thái Sơn",
+      "model_label": "SIRL-Gurobi-7B",
+      "model": "vllm:chenyitian-shanshu/SIRL-Gurobi",
+      "huggingface_revision": "50e55892e5cc6a77bfed1a677f0926674b017649",
+      "trust_remote_code": true
+    }
+  },
+  "review_assignments": {
+    "cuong": {
+      "reviewers": ["hoang", "thanh"],
+      "adjudicator": "son"
+    },
+    "hoang": {
+      "reviewers": ["thanh", "son"],
+      "adjudicator": "cuong"
+    },
+    "thanh": {
+      "reviewers": ["son", "cuong"],
+      "adjudicator": "hoang"
+    },
+    "son": {
+      "reviewers": ["cuong", "hoang"],
+      "adjudicator": "thanh"
+    }
+  },
+  "methodology_note": "Track C full uses 40 independent held-out base problems balanced across ten families. Model, prompt, and seed outputs are repeated measurements, not independent samples. Raw LLM generation may run while two independent reviewers audit each problem against its reference IR. Evaluation preparation and final metrics remain blocked until that audit is approved."
+}

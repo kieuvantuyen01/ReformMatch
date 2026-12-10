@@ -1,0 +1,172 @@
+{
+  "schema_version": "equiceval-bench-protocol-v1",
+  "dataset_name": "EquiCEval-Bench",
+  "dataset_version": "1.0-draft",
+  "status": "controlled_layers_implemented_holdout_pending",
+  "scope": {
+    "model_classes": ["LP", "MILP"],
+    "primary_task": "certified_evaluation_of_formulation_equivalence",
+    "primary_contract": "projected_feasible_set_equality_and_positive_affine_objective_order",
+    "out_of_scope_for_development": [
+      "general_nonlinear_programs",
+      "stochastic_programs",
+      "black_box_objectives"
+    ]
+  },
+  "layers": {
+    "controlled_relation_twins": {
+      "purpose": "isolate mapping and verification failure modes",
+      "target_base_problem_count": 120,
+      "target_relation_family_count": 9,
+      "target_verified_pairs": 1800,
+      "minimum_verified_pairs_per_relation_per_gold_label": 100,
+      "required_for_development": true
+    },
+    "profiled_semantic_boundaries": {
+      "purpose": "test whether evaluators distinguish optimizer equivalence from the stricter headline contract",
+      "relation_families": ["epigraph_hypograph"],
+      "target_profiled_records": 200,
+      "minimum_profiled_records_per_relation": 200,
+      "required_for_development": true
+    },
+    "natural_llm_holdout": {
+      "purpose": "measure external validity on unedited LLM outputs",
+      "relation_family_id": "natural_llm_output",
+      "target_base_problem_count": 40,
+      "model_count": 4,
+      "prompt_ids": ["P1", "P2", "P3", "P4", "P5", "P6"],
+      "repeat_count": 2,
+      "target_raw_outputs": 1920,
+      "required_independent_annotators": 2,
+      "required_for_development": true
+    },
+    "external_adapters": {
+      "purpose": "test transfer without redistributing third_party_data",
+      "datasets": ["EquivaFormulation", "Bench4Opt", "NLEquiv-150"],
+      "required_for_development": false
+    }
+  },
+  "relation_families": [
+    {
+      "id": "rename_permute",
+      "plain_name": "rename or permute variables",
+      "mapping_class": "bijection",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "positive_scale_unit",
+      "plain_name": "change positive scale or measurement unit",
+      "mapping_class": "diagonal_affine",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "bound_row_rewrite",
+      "plain_name": "move bounds to or from explicit constraints",
+      "mapping_class": "identity_with_row_rewrite",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "redundant_valid_rows",
+      "plain_name": "add redundant or valid constraints",
+      "mapping_class": "identity_with_row_rewrite",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "aggregate_decompose_rows",
+      "plain_name": "combine or split equivalent constraints",
+      "mapping_class": "identity_with_row_rewrite",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "binary_complement_or_sign",
+      "plain_name": "replace a binary variable by its complement or a free variable by its sign change",
+      "mapping_class": "coordinate_affine",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "slack_surplus_projection",
+      "plain_name": "introduce and project out slack or surplus variables",
+      "mapping_class": "affine_projection",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    },
+    {
+      "id": "many_to_one_affine",
+      "plain_name": "represent one semantic quantity by a sum or difference of several variables",
+      "mapping_class": "sparse_affine_relation",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported_subset"
+    },
+    {
+      "id": "epigraph_hypograph",
+      "plain_name": "introduce an objective or piecewise epigraph variable",
+      "mapping_class": "projected_objective_relation",
+      "evaluation_stratum": "profiled_boundary",
+      "expected_support": "boundary_or_abstention"
+    },
+    {
+      "id": "positive_affine_objective",
+      "plain_name": "apply a positive affine objective transformation",
+      "mapping_class": "objective_relation",
+      "evaluation_stratum": "paired_headline",
+      "expected_support": "supported"
+    }
+  ],
+  "controlled_pair_rule": {
+    "unit": "contrast_set_id",
+    "members": ["equivalent_twin", "non_equivalent_twin"],
+    "negative_edit_budget": 1,
+    "negative_requirements": [
+      "same_base_problem",
+      "same_relation_family",
+      "same_surface_template",
+      "exactly_one_semantic_perturbation",
+      "replayable_counterexample_or_exact_negative_certificate"
+    ]
+  },
+  "semantic_profile_fields": [
+    "ingestion",
+    "alignment",
+    "feasible_same_space",
+    "feasible_projected",
+    "objective_order",
+    "optimal_value",
+    "optimizer_set"
+  ],
+  "semantic_outcomes": [
+    "true",
+    "false",
+    "unknown",
+    "unsupported",
+    "not_applicable",
+    "absent"
+  ],
+  "splits": {
+    "unit": "generation_ancestor_id",
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "test_fraction": 0.2,
+    "group_all_variants_and_llm_repeats": true,
+    "natural_holdout_must_use_unseen_ancestors": true
+  },
+  "release_gates": [
+    "schema_valid",
+    "unique_record_ids",
+    "unique_candidate_hashes",
+    "no_generation_ancestor_crosses_splits",
+    "every_controlled_contrast_set_has_one_positive_and_one_negative_twin",
+    "every_decided_positive_has_replayable_certificate",
+    "every_decided_negative_has_replayable_witness_or_exact_negative_certificate",
+    "every_unknown_or_unsupported_state_has_reason_code",
+    "natural_labels_have_two_independent_annotations_and_adjudication",
+    "relation_label_minimums_met",
+    "artifact_hashes_and_clean_git_commit_recorded"
+  ],
+  "important_boundary": "Target counts are preregistered design targets, not completed results. The dataset may be called EquiCEval-Bench v1 only after every release gate passes."
+}

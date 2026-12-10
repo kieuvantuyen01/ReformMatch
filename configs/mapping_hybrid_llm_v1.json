@@ -1,0 +1,31 @@
+{
+  "schema_version": "equiceval-hybrid-mapping-config-v1",
+  "mapping_mode": "hybrid_llm",
+  "core_config": "configs/mapping_graph_cegis_v2.json",
+  "prompt_path": "prompts/equiceval_mapping_proposer_v1.txt",
+  "proposal_schema_path": "schemas/llm_mapping_proposal_v1.schema.json",
+  "cache_dir": "output/hybrid_mapping_cache",
+  "max_proposals_per_call": 8,
+  "temperature": 0.0,
+  "top_p": 0.95,
+  "max_output_tokens": 4096,
+  "technical_retries": 2,
+  "retry_bad_content": false,
+  "cascade_order": ["qwen3_8b", "gpt_oss_120b"],
+  "providers": {
+    "qwen3_8b": {
+      "provider": "vllm-openai-compatible",
+      "model_id": "Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "seed": 42,
+      "disable_thinking": true
+    },
+    "gpt_oss_120b": {
+      "provider": "bedrock",
+      "model_id": "openai.gpt-oss-120b-1:0",
+      "region": "us-east-1",
+      "service_tier": "standard",
+      "seed": null
+    }
+  }
+}

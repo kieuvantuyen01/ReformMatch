@@ -1,0 +1,13 @@
+{
+  "schema_version": "equiceval-mapping-config-v2",
+  "mapping_mode": "graph_cegis",
+  "graph_iterations": 3,
+  "max_candidates_per_variable": 0,
+  "max_group_size": 3,
+  "beam_width": 0,
+  "max_hypotheses": 50000,
+  "ambiguity_margin": 0.0,
+  "counterexample_feedback": true,
+  "solver_tolerance": 0.00001,
+  "solver_timeout_seconds": 180.0
+}

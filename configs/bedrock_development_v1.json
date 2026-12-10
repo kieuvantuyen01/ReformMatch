@@ -1,0 +1,43 @@
+{
+  "schema_version": "equiceval-bedrock-budget-v1",
+  "region": "us-east-1",
+  "service_tier": "standard",
+  "primary_model_id": "global.anthropic.claude-sonnet-5",
+  "fallback_model_id": "global.anthropic.claude-sonnet-4-6",
+  "fallback_policy": "switch_every_account_before_freeze_or_do_not_switch",
+  "mix_models_in_one_table": false,
+  "development_cost_sample_count": 12,
+  "full_holdout_call_count": 1920,
+  "locked_subset_call_count": 480,
+  "subset_selection_algorithm": "sha256_rank_within_base_problem_v1",
+  "full_run_cost_gate_usd": 600,
+  "accounts": {
+    "count": 4,
+    "per_account_cap_usd": 200,
+    "primary_calls_cap_usd": 150,
+    "technical_retry_reserve_usd": 30,
+    "must_remain_unused_usd": 20
+  },
+  "request_policy": {
+    "temperature": 0,
+    "technical_retries": 2,
+    "retry_bad_content": false,
+    "required_metadata": [
+      "model_id",
+      "region",
+      "called_at_utc",
+      "request_fingerprint_sha256",
+      "prompt_sha256",
+      "parameters",
+      "input_tokens",
+      "output_tokens",
+      "latency_seconds",
+      "raw_response"
+    ]
+  },
+  "pricing": {
+    "status": "must_be_filled_from_aws_price_page_at_freeze",
+    "input_usd_per_million_tokens": null,
+    "output_usd_per_million_tokens": null
+  }
+}

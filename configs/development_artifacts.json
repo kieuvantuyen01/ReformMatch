@@ -1,0 +1,19 @@
+{
+  "dataset_role": "development",
+  "source_commit": "644551a9e1f036f13add8c83418cdaf6cbd1ef65",
+  "dataset": {
+    "path": "data/track_c/human_labeled_reparse.json",
+    "sha256": "a101553c245c4cc74cebbf73904252f6ed9dcae0def74e8fe5cc439b91dafb78",
+    "records": 1872,
+    "expected_outputs": 1920
+  },
+  "previous_core": "data/hybrid_mapping/projection_v3_full1872_prescreen.json",
+  "proposal_cache": "data/hybrid_mapping_cache_v2/gpt_oss_120b",
+  "cache_destination": "output/hybrid_mapping_cache_v2/gpt_oss_120b",
+  "note": "Historical artifacts retain their original dirty=true provenance; they are not confirmatory results.",
+  "bundle": {
+    "path": "data/artifacts/development_inputs_20261104.tar.gz",
+    "sha256": "6fb6af72039a82f729195d1061d4625c1d2931165554849e9ea0534d299a6ddb",
+    "cache_records": 76
+  }
+}

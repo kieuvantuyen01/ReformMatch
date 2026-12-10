@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kieuvantuyen01/ReformMatch/schemas/equiceval_bench_v1_record.schema.json",
+  "title": "EquiCEval-Bench v1 record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "dataset_version",
+    "layer",
+    "base_problem_id",
+    "generation_ancestor_id",
+    "family",
+    "split",
+    "relation_family",
+    "contrast_set_id",
+    "construction_intent",
+    "reference",
+    "candidate",
+    "semantic_profile",
+    "headline_verdict",
+    "mapping_oracle",
+    "evidence",
+    "annotations",
+    "provenance"
+  ],
+  "properties": {
+    "record_id": {"type": "string", "minLength": 1},
+    "dataset_version": {"const": "1.0"},
+    "layer": {
+      "enum": [
+        "controlled_relation_twins",
+        "profiled_semantic_boundaries",
+        "natural_llm_holdout"
+      ]
+    },
+    "base_problem_id": {"type": "string", "minLength": 1},
+    "generation_ancestor_id": {"type": "string", "minLength": 1},
+    "family": {"type": "string", "minLength": 1},
+    "split": {"enum": ["train", "validation", "test"]},
+    "relation_family": {"type": "string", "minLength": 1},
+    "contrast_set_id": {"type": ["string", "null"]},
+    "construction_intent": {
+      "enum": [
+        "equivalent_twin",
+        "non_equivalent_twin",
+        "profiled_boundary",
+        "natural_output"
+      ]
+    },
+    "reference": {"$ref": "#/$defs/formulationArtifact"},
+    "candidate": {"$ref": "#/$defs/formulationArtifact"},
+    "semantic_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ingestion",
+        "alignment",
+        "feasible_same_space",
+        "feasible_projected",
+        "objective_order",
+        "optimal_value",
+        "optimizer_set"
+      ],
+      "properties": {
+        "profile_version": {"const": "equiceval-semantic-profile-v1"},
+        "ingestion": {"$ref": "#/$defs/relationOutcome"},
+        "alignment": {"$ref": "#/$defs/relationOutcome"},
+        "feasible_same_space": {"$ref": "#/$defs/relationOutcome"},
+        "feasible_projected": {"$ref": "#/$defs/relationOutcome"},
+        "objective_order": {"$ref": "#/$defs/relationOutcome"},
+        "optimal_value": {"$ref": "#/$defs/relationOutcome"},
+        "optimizer_set": {"$ref": "#/$defs/relationOutcome"}
+      }
+    },
+    "headline_verdict": {
+      "enum": ["equivalent", "faulty", "unresolved"]
+    },
+    "mapping_oracle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "accepted_maps", "ambiguity_policy"],
+      "properties": {
+        "status": {"enum": ["verified", "unknown", "unsupported", "not_applicable"]},
+        "accepted_maps": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/mapArtifact"}
+        },
+        "ambiguity_policy": {
+          "enum": ["single_map", "all_enumerated_maps", "symmetry_class", "unknown"]
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["certificate_ids", "witness_ids", "independent_replay"],
+      "properties": {
+        "certificate_ids": {"type": "array", "items": {"type": "string"}},
+        "witness_ids": {"type": "array", "items": {"type": "string"}},
+        "independent_replay": {"enum": ["passed", "failed", "not_run"]},
+        "replay_log_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["independent", "adjudication_status"],
+      "properties": {
+        "independent": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["annotator_id", "profile_sha256"],
+            "properties": {
+              "annotator_id": {"type": "string", "minLength": 1},
+              "profile_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+              "notes": {"type": "string"}
+            }
+          }
+        },
+        "adjudication_status": {"enum": ["not_required", "pending", "resolved"]},
+        "adjudicator_id": {"type": ["string", "null"]},
+        "adjudicated_profile_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["source_kind", "generator_or_provider", "created_utc", "git_commit"],
+      "properties": {
+        "source_kind": {"enum": ["controlled_generator", "natural_llm"]},
+        "generator_or_provider": {"type": "string", "minLength": 1},
+        "created_utc": {"type": "string", "format": "date-time"},
+        "git_commit": {"type": "string", "minLength": 7},
+        "model_id": {"type": "string"},
+        "model_revision": {"type": "string"},
+        "prompt_id": {"type": "string"},
+        "repeat_id": {"type": ["string", "integer"]},
+        "raw_response_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  },
+  "$defs": {
+    "formulationArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ir", "representation_sha256"],
+      "properties": {
+        "ir": {"type": "object"},
+        "representation_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "raw_text": {"type": ["string", "null"]},
+        "raw_text_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "relationOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason_code", "evidence_ids"],
+      "properties": {
+        "status": {
+          "enum": ["true", "false", "unknown", "unsupported", "not_applicable", "absent"]
+        },
+        "reason_code": {"type": ["string", "null"]},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}}
+        ,"verifier_status": {"type": ["string", "null"]}
+      }
+    },
+    "mapArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["map_id", "map_class", "candidate_from_reference", "search_complete"],
+      "properties": {
+        "map_id": {"type": "string", "minLength": 1},
+        "map_class": {"type": "string", "minLength": 1},
+        "relation_classes": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        },
+        "candidate_from_reference": {"type": "object"},
+        "reference_from_candidate": {"type": ["object", "null"]},
+        "candidate_auxiliaries": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "search_universe_digest": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{20,64}$"
+        },
+        "search_complete": {"type": "boolean"},
+        "verification_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reference_eliminations": {"type": "object"},
+        "raw_aggregate_relations": {"type": "object"},
+        "evidence_by_relation": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {"type": "string"}
+          }
+        },
+        "number_semantics": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
