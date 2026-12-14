@@ -32,3 +32,27 @@ the external baselines also require their pinned checkouts.
 .venv/bin/python scripts/setup_third_party.py
 .venv/bin/python -m pytest -q
 ```
+
+## Matched discovery study
+
+The comparisons in `results/alignment` use the normalized inputs in `data/integrated`. The replay checks conclusive affine decisions and inspects recorded solver outcomes for objective order separately. The second command independently tests the original-name redundant-row cases with Z3.
+
+~~~sh
+.venv/bin/python -m tools.replay_alignment
+.venv/bin/python -m tools.check_equiva_labels
+~~~
+
+For fresh CPU runs, fetch the pinned ORSMT checkout as described above and use Linux with eight workers. Each timed external comparison outside the sample uses a fresh process. The first rational stress run had low scheduling priority under load. The second ran after the other jobs finished.
+
+~~~sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m tools.run_alignment_study /tmp/reformmatch-results syntax lp eligibility sample auxiliary bench ablation --workers 8
+.venv/bin/python -m tools.run_isolated_alignment /tmp/reformmatch-results --workers 8
+.venv/bin/python -m tools.run_rational_lp /tmp/reformmatch-results/rational_isolated.jsonl
+~~~
+
+The affine comparison combines `sample.jsonl` and `affine.jsonl`, which have disjoint record IDs. The order comparison covers the equivalent-labeled pairs in both naming conditions. The auxiliary intervention replaces only the 40 tagged cases. The other 80 already have no tags. The syntax intervention changes numeric indices on both sides without consulting reviewed mappings. For the inferred-bound variant set the study configuration's `alignment.infer_bounds` to true. The search uses the LP relaxation on working copies. Every proof is checked against the original input models.
+
+The two affine runs agree on all 684 negative-labeled pairs in each naming condition. The label check compares those decisions by ID and replays the original evidence. For the new study, the release includes 23,072 records across the 11 JSONL files, including 8,384 eligibility checks. The affine proof replay covers 3,974 conclusive records, counting repetitions across arms. The objective-order comparison checks recorded solver decisions separately.
+
+The isolated rational LP run can be replayed alone with `python -m tools.replay_alignment rational_isolated`. The two rational files contain the same 36 pairs and two verifier versions. To generate an additional low-priority run under concurrent load, use `nice -n 15 .venv/bin/python -m tools.run_rational_lp /tmp/reformmatch-results/rational.jsonl` while the other CPU jobs run. Timing-dependent outcomes can vary. The recorded source digests predate the addition of three regression tests in `tools/tests/test_reformmatch_structure.py`. The experimental code and input files match their recorded digests.

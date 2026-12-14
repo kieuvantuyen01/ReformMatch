@@ -16,6 +16,7 @@ from src.equiceval.replay import digest
 from src.equiceval.affine_objective import objective
 from src.utils.solver_wrapper import QueryBudget
 from tools.reformmatch_next import verifier
+from tools.reformmatch_bounds import prepare
 
 
 def rat(value):
@@ -90,7 +91,7 @@ def equality_basis(rows, variables):
     return basis
 
 
-def aligned(ref, cand, config, seconds=18, maximum=4, *, modulo_equalities=False):
+def aligned(ref, cand, config, seconds=18, maximum=4, *, modulo_equalities=False, trace=None):
     if not 1 <= len(ref.variables) <= 40 or not len(ref.variables) <= len(cand.variables) <= 44:
         return
     deadline = perf_counter() + seconds
@@ -101,7 +102,11 @@ def aligned(ref, cand, config, seconds=18, maximum=4, *, modulo_equalities=False
 
     options = atoms(ref, cand, config)
     if not options or sum(map(len, options.values())) > min(1600, config["resources"]["max_atoms"]):
+        if trace is not None:
+            trace["filter"] = "cap" if options else "no_expressions"
         return
+    if trace is not None:
+        trace["eligible"] = True
     ynames = sorted(cand.variables)
     solver = z3.Solver()
     solver.set(random_seed=20261203)
@@ -177,6 +182,8 @@ def aligned(ref, cand, config, seconds=18, maximum=4, *, modulo_equalities=False
         if ms < 1:
             return
         solver.set(timeout=ms)
+        if trace is not None:
+            trace["attempted_" + ("reduced" if modulo_equalities else "direct")] = True
         if solver.check() != z3.sat:
             return
         sample = solver.model()
@@ -185,7 +192,7 @@ def aligned(ref, cand, config, seconds=18, maximum=4, *, modulo_equalities=False
         solver.add(z3.Or([z3.Not(choose[n][j]) for n,j in selected.items()]))
 
 
-def proposals(ref, cand, grammar, graph, budget, max_hypotheses=None, settings=None):
+def proposals(ref, cand, grammar, graph, budget, max_hypotheses=None, settings=None, *, trace=None):
     """Spend a bounded prefix on row matching, then retain the v7 search."""
     if grammar != "G1":
         yield from verifier.proposals(ref, cand, grammar, graph, budget, max_hypotheses, settings)
@@ -193,11 +200,21 @@ def proposals(ref, cand, grammar, graph, budget, max_hypotheses=None, settings=N
     maximum = max_hypotheses if max_hypotheses is not None else settings["resources"]["max_hypotheses"]
     phase = search.PhaseBudget(budget, min(24.0, budget.remaining / 4))
     seen = set()
+    started = perf_counter()
+    options = settings.get("alignment", {})
+    left, right, status = prepare(ref, cand, phase.remaining, options.get("infer_bounds", False))
+    if trace is not None:
+        trace.update(bounds=status, preparation_seconds=perf_counter()-started)
     for modulo in (False, True):
+        if status not in ("explicit", "inferred") or (modulo and options.get("direct_only")):
+            break
         if len(seen) >= maximum or phase.remaining <= 0:
             break
         seconds = min(phase.remaining, 12.0 if modulo else 10.0)
-        for mapping in aligned(ref, cand, settings, seconds, min(maximum - len(seen), 4), modulo_equalities=modulo):
+        if trace is not None:
+            trace["stage"] = "reduced" if modulo else "direct"
+        for mapping in aligned(left, right, settings, seconds, min(maximum - len(seen), 4),
+                               modulo_equalities=modulo, trace=trace):
             signature = digest(mapping)
             if phase.remaining <= 0:
                 break
@@ -205,6 +222,8 @@ def proposals(ref, cand, grammar, graph, budget, max_hypotheses=None, settings=N
                 seen.add(signature)
                 budget.proposal_phase = phase
                 yield mapping
+    if trace is not None:
+        trace.update(stage="fallback", alignment_seconds=perf_counter()-started)
     budget.proposal_phase = None
     remainder = maximum - len(seen)
     if remainder > 0:

@@ -59,3 +59,56 @@ def test_row_matching_accepts_a_different_equality_basis():
     proof = verifier.Verifier().verify(ref, cand, guess, QueryBudget(10), settings=cfg)
     assert proof["verdict"] == "certified"
     assert verifier.replay(ref, cand, proof)
+
+
+def test_lp_bounds_are_proposal_only():
+    from fractions import Fraction
+    from src.benchmark.verified_evaluation import ir_from_dict
+    from src.experiment.fresh.design import model, variable, row
+    from tools.reformmatch_bounds import prepare
+    from tools.reformmatch_next import integrated
+    ref = model({"x": variable(upper="inf")}, [row({"x": 3}, -5)], {"x": 1})
+    cand = model({"y": variable(upper="inf")}, [row({"y": 6}, -5)], {"y": 1})
+    r, c = map(ir_from_dict, (ref, cand))
+    assert prepare(r, c, 5, False)[2] == "missing_bounds"
+    a, b, status = prepare(r, c, 5, True)
+    assert status == "inferred"
+    assert a.variables["x"].upper_bound == Fraction(5, 3)
+    assert b.variables["y"].upper_bound == Fraction(5, 6)
+    assert r.variables["x"].upper_bound == c.variables["y"].upper_bound == float("inf")
+    cfg = study.settings(study.DEFAULT_STUDY)
+    cfg["alignment"] = {"infer_bounds": True}
+    trace = {}
+    guess = next(structure.proposals(r, c, "G1", True, QueryBudget(10), settings=cfg, trace=trace))
+    assert trace["stage"] == "direct" and trace["attempted_direct"]
+    proof = integrated.Verifier().verify(ref, cand, guess, QueryBudget(10), settings=cfg)
+    assert proof["verdict"] == "certified" and integrated.replay(ref, cand, proof)
+    other = deepcopy(ref)
+    other["variables"]["x"]["upper_bound"] = "5/3"
+    assert not integrated.replay(other, cand, proof)
+
+
+def test_bounds_fail_closed_and_handle_fixed_coordinates():
+    from src.benchmark.verified_evaluation import ir_from_dict
+    from src.experiment.fresh.design import model, variable, row
+    from tools.reformmatch_bounds import prepare
+    def domain(rows):
+        return ir_from_dict(model({"x": variable(upper="inf")}, rows, {"x": 1}))
+    r = domain([])
+    assert prepare(r, r, 5, True)[2] == "unbounded"
+    assert prepare(r, r, 0, True)[2] == "limit"
+    assert prepare(domain([row({"x": 1}, 0)]), r, 5, True)[2] == "width"
+    assert prepare(domain([row({"x": 1}, 2)]), r, 5, True)[2] == "infeasible_relaxation"
+
+
+def test_normalized_names_preserve_terms_and_reject_collisions():
+    from src.experiment.fresh.design import model, variable, row
+    from tools.run_alignment_study import normalize
+    ir = model({"x_1_0": variable()}, [row({"x_1_0": 2}, -3)], {"x_1_0": 1})
+    renamed = normalize(ir)
+    assert renamed["objective_coeffs"] == {"x[1,0]": "1"}
+    assert renamed["constraints"][0]["coeffs"] == {"x[1,0]": "2"}
+    assert "x_1_0" in ir["variables"]
+    ir["variables"]["x[1,0]"] = variable()
+    with pytest.raises(ValueError):
+        normalize(ir)
