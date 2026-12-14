@@ -76,3 +76,9 @@ Five cases have annotated structural differences in constraints. For the other 2
 | Consistent with rounding | 16 | 2 | 12 | 0 | 6 |
 
 The classifications are an internal analysis of the recorded outputs. Independent external review of the labels remains open.
+
+## Model sizes and linear substitutions
+
+Run `python3 -m tools.discovery_breakdown` from the repository root. This uses the standard library and the recorded data. It counts reference variables once per underlying problem. The controlled references have 3–24 variables. The 24 Bench4Opt references have 5–100 variables, with 21 at or below 16.
+
+For the 198 equivalent-labeled linear substitutions in each EquivaFormulation naming condition, the script joins the eligibility study to the affine runs by condition and record ID. The two naming conditions cover the same problems. Bound inference increased eligibility for structural matching from 2 to 107 pairs. The direct pass certified three of those pairs. Of the other 104, 103 reached the time limit and one ended with an unsupported mapping. The time limit applies to the full search and verification process. Eligibility is a separate diagnostic, so a pair excluded from structural matching can still reach the time limit during fallback.
