@@ -56,3 +56,23 @@ The affine comparison combines `sample.jsonl` and `affine.jsonl`, which have dis
 The two affine runs agree on all 684 negative-labeled pairs in each naming condition. The label check compares those decisions by ID and replays the original evidence. For the new study, the release includes 23,072 records across the 11 JSONL files, including 8,384 eligibility checks. The affine proof replay covers 3,974 conclusive records, counting repetitions across arms. The objective-order comparison checks recorded solver decisions separately.
 
 The isolated rational LP run can be replayed alone with `python -m tools.replay_alignment rational_isolated`. The two rational files contain the same 36 pairs and two verifier versions. To generate an additional low-priority run under concurrent load, use `nice -n 15 .venv/bin/python -m tools.run_rational_lp /tmp/reformmatch-results/rational.jsonl` while the other CPU jobs run. Timing-dependent outcomes can vary. The recorded source digests predate the addition of three regression tests in `tools/tests/test_reformmatch_structure.py`. The experimental code and input files match their recorded digests.
+
+## Bench4Opt discrepancies
+
+Run the following command from the repository root with Python 3.12. It uses only the standard library.
+
+~~~sh
+python3 -m tools.bench4opt_discrepancies
+~~~
+
+The script joins the 27 refuted supplied mappings in `results/corrected_supplied/bench_supplied/decisions.json` to the normalized inputs and [case annotations](results/bench4opt_discrepancies.json) by record ID. The annotations describe the observed differences and include EquivaMap's native verdict from the repeat run. The region and objective-only columns use the original exact-arithmetic labels. A region discrepancy takes precedence when both checks fail.
+
+Five cases have annotated structural differences in constraints. For the other 22 cases the script aligns coordinates using the supplied renaming, combines bounds and compares the recorded rational coefficients. It checks the observed separation between four cases with objective weight errors and 18 cases with relative differences below 4.7 × 10⁻¹⁶. Differences are measured relative to the absolute reference coefficient. Their size is consistent with rounding, but does not establish where the changes arose. The numerical comparison leaves the exact verification decisions unchanged.
+
+| Observation | Feasible set | Objective only | Native accepted | Native rejected | Native unresolved |
+|---|---:|---:|---:|---:|---:|
+| Structural constraint error | 5 | 0 | 0 | 3 | 2 |
+| Incorrect objective coefficients | 2 | 2 | 4 | 0 | 0 |
+| Consistent with rounding | 16 | 2 | 12 | 0 | 6 |
+
+The classifications are an internal analysis of the recorded outputs. Independent external review of the labels remains open.
